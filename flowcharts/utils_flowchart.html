@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8">
+        <title>utils_flowchart.html</title>
+        <style type="text/css">
+          .end-element { fill : #FFCCFF; }
+        </style>
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/raphael/2.3.0/raphael.min.js"></script>
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/flowchart/1.17.1/flowchart.min.js"></script>
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.1/js/bootstrap.bundle.min.js"></script>
+        <!-- <script src="../release/flowchart.min.js"></script> -->
+        <script>
+
+            window.onload = function () {
+                var btn = document.getElementById("run"),
+                    cd = document.getElementById("code"),
+                    chart;
+                    
+                (btn.onclick = function () {
+                    var code = cd.value;
+
+                    if (chart) {
+                      chart.clean();
+                    }
+
+                    chart = flowchart.parse(code);
+                    chart.drawSVG('canvas', {
+                      'x': 0,
+                      'y': 0,
+                      'line-width': 3,
+                      //'maxWidth': 15,//ensures the flowcharts fits within a certain width
+                      'line-length': 50,
+                      'text-margin': 10,
+                      'font-size': 14,
+                      'font': 'normal',
+                      'font-family': 'Helvetica',
+                      'font-weight': 'normal',
+                      'font-color': 'black',
+                      'line-color': 'black',
+                      'element-color': 'black',
+                      'fill': 'white',
+                      'yes-text': 'yes',
+                      'no-text': 'no',
+                      'arrow-end': 'block',
+                      'scale': 1,
+                      'symbols': {
+                        'start': {
+                          'font-size': 14,
+                          'font-color': 'yellow',
+                          'element-color': 'blue',
+                          'fill': 'green',
+                          'class': 'start-element'
+                        },
+                        'inputoutput': {
+                          'font-color': 'black',
+                          'element-color': 'black',
+                          'fill': 'bisque'
+                        },
+                        'operation': {
+                          'font-color': 'black',
+                          'element-color': 'black',
+                          'fill': 'linen'
+                        },
+                        'subroutine': {
+                          'font-color': 'black',
+                          'element-color': 'blue',
+                          'fill': 'lightgreen'
+                        },
+                        'condition': {
+                          'font-color': 'red',
+                          'element-color': 'black',
+                          'fill': 'yellow'
+                        },
+                        'end':{
+                          'font-size': 20,
+                          'class': 'end-element'
+                        }
+                      },
+                      'flowstate' : {
+                        //'past' : { 'fill' : '#CCCCCC', 'font-size' : 12},
+                        //'current' : {'fill' : 'yellow', 'font-color' : 'red', 'font-weight' : 'bold'},
+                        //'future' : { 'fill' : '#FFFF99'},
+                        'request' : { 'fill' : 'blue'},
+                        'invalid': {'fill' : '#444444'},
+                        'approved' : { 'fill' : '#58C4A3', 'font-size' : 12, 'yes-text' : 'APPROVED', 'no-text' : 'n/a' },
+                        'rejected' : { 'fill' : '#C45879', 'font-size' : 12, 'yes-text' : 'n/a', 'no-text' : 'REJECTED' }
+                      }
+                    });
+                    //create base64 encoding of SVG to generate download link for title(without html or htm).SVG
+                    var currentCanvasDIV = document.getElementById('canvas')
+                    var currentDrawSVG = currentCanvasDIV.innerHTML.replaceAll('ë','e');
+
+                    const OUTsvgBASE64 = btoa(currentDrawSVG)
+                    doctitle = document.title.replace('.html','');
+                    doctitle = doctitle.replace('.htm','');
+
+
+                    var currentCanvasDIV = document.getElementById('canvas')
+                    var currentDrawSVG = currentCanvasDIV.innerHTML.replaceAll('ë','e');
+                    svgSource = currentDrawSVG
+                    svgXML = currentDrawSVG;
+                    // Use SVG Height and Width from the SVG XML to set canvas size
+                    svgXMLsubstringHeight = svgXML.substring(svgXML.indexOf('height='), svgXML.indexOf('version='));
+                    svgXMLsubstringWidth = svgXML.substring(svgXML.indexOf('width='), svgXML.indexOf('xmlns='));
+                    HeightValue = svgXMLsubstringHeight.substring(svgXMLsubstringHeight.indexOf('"')+1,svgXMLsubstringHeight.lastIndexOf('"'));
+                    WidthValue = svgXMLsubstringWidth.substring(svgXMLsubstringWidth.indexOf('"')+1,svgXMLsubstringWidth.lastIndexOf('"'));
+                    HeightValueInt = Math.round(HeightValue)
+                    WidthValueInt = Math.round(WidthValue)
+                    // setup input for base64SvgToBase64Png
+                    let svgSrc = "data:image/svg+xml;base64,"+OUTsvgBASE64;
+                    var pngBase
+                    imageUtil.base64SvgToBase64Png(svgSrc, WidthValueInt, HeightValueInt).then(pngSrc => {
+                    pngBase = pngSrc
+                    // output download link for base64 PNG converted on download from base64
+                    var pngOutHtml = `<a href="${pngBase}" download="${doctitle}.png">PNG - Click here to download current rendered flowchart as ${doctitle}.png</a>`
+                    document.getElementById("pngbase64").innerHTML=pngOutHtml;
+                    });    
+                    // output download link for base64 SVG converted on download from base64
+                    var svgOutHtml = `<a href="data:image/svg+xml;base64,${OUTsvgBASE64}" download=${doctitle}.svg>SVG - Click here to download current rendered flowchart as ${doctitle}.svg</a> `
+                        document.getElementById("svgbase64").innerHTML=svgOutHtml;
+                    })();
+
+                            };
+                 
+
+// derived from https://stackoverflow.com/a/64800570
+// we need to use web browser canvas to generate a image. In this case png
+let imageUtil = {};
+/**
+ * converts a base64 encoded data url SVG image to a PNG image
+ * @param originalBase64 data url of svg image
+ * @param width target width in pixel of PNG image
+ * @param secondTry used internally to prevent endless recursion
+ * @return {Promise<unknown>} resolves to png data url of the image
+ */
+imageUtil.base64SvgToBase64Png = function (originalBase64, width, height, secondTry) {
+    return new Promise(resolve => {
+        let img = document.createElement('img');
+        img.onload = function () {
+            if (!secondTry && (img.naturalWidth === 0 || img.naturalHeight === 0)) {
+                let svgDoc = base64ToSvgDocument(originalBase64);
+                let fixedDoc = fixSvgDocumentFF(svgDoc);
+                return imageUtil.base64SvgToBase64Png(svgDocumentToBase64(fixedDoc), width, height, true).then(result => {
+                    resolve(result);
+                });
+            }
+            //document.body.appendChild(img);
+            let canvas2 = document.createElement("canvas");
+            //document.body.removeChild(img);
+            canvas2.width = width;
+            canvas2.height = height;
+            let ctx = canvas2.getContext("2d");
+            ctx.drawImage(img, 0, 0, canvas2.width, canvas2.height);
+            try {
+                let data = canvas2.toDataURL('image/png');
+                resolve(data);
+            } catch (e) {
+                resolve(null);
+            }
+        };
+        img.src = originalBase64;
+    });
+}
+
+//needed because Firefox doesn't correctly handle SVG with size = 0, see https://bugzilla.mozilla.org/show_bug.cgi?id=700533
+function fixSvgDocumentFF(svgDocument) {
+    try {
+        let widthInt = parseInt(svgDocument.documentElement.width.baseVal.value) || 500;
+        let heightInt = parseInt(svgDocument.documentElement.height.baseVal.value) || 500;
+        svgDocument.documentElement.width.baseVal.newValueSpecifiedUnits(SVGLength.SVG_LENGTHTYPE_PX, widthInt);
+        svgDocument.documentElement.height.baseVal.newValueSpecifiedUnits(SVGLength.SVG_LENGTHTYPE_PX, heightInt);
+        return svgDocument;
+    } catch (e) {
+        return svgDocument;
+    }
+}
+
+function svgDocumentToBase64(svgDocument) {
+    try {
+        let base64EncodedSVG = btoa(new XMLSerializer().serializeToString(svgDocument));
+        return 'data:image/svg+xml;base64,' + base64EncodedSVG;
+    } catch (e) {
+        return null;
+    }
+}
+
+function base64ToSvgDocument(base64) {
+    let svg = atob(base64.substring(base64.indexOf('base64,') + 7));
+    svg = svg.substring(svg.indexOf('<svg'));
+    let parser = new DOMParser();
+    return parser.parseFromString(svg, "image/svg+xml");
+} 
+        </script>
+
+        <script>
+            function HelpText() {
+              var x = document.getElementById("HelpTextBlock");
+              if (x.style.display === "none") {
+                x.style.display = "block";
+              } else {
+                x.style.display = "none";
+              }
+            }
+        </script>
+    </head>
+    <body>
+        <div><textarea id="code" style="width: 100%;" rows="11">op2=>operation: import base64
+op4=>operation: import os
+op6=>operation: import time
+op8=>operation: from pathlib import Path
+op10=>operation: from typing import Dict, Optional
+op12=>operation: from langchain_anthropic import ChatAnthropic
+op14=>operation: from langchain_google_genai import ChatGoogleGenerativeAI
+op16=>operation: from langchain_ollama import ChatOllama
+op18=>operation: from langchain_openai import AzureChatOpenAI, ChatOpenAI
+op20=>operation: import gradio as gr
+st23=>start: start get_llm_model
+io25=>inputoutput: input: provider
+op28=>operation: '\n    获取LLM 模型\n    :param provider: 模型类型\n    :param kwargs:\n    :return:\n    '
+cond31=>condition: if (provider == 'anthropic')
+cond36=>condition: if (not kwargs.get('base_url', ''))
+op40=>operation: base_url = 'https://api.anthropic.com'
+cond48=>condition: if (not kwargs.get('api_key', ''))
+op52=>operation: api_key = os.getenv('ANTHROPIC_API_KEY', '')
+io62=>inputoutput: output:  ChatAnthropic(model_name=kwargs.get('model_name', 'claude-3-5-sonnet-20240620'), temperature=kwargs.get('temperature', 0.0), base_url=base_url, api_key=api_key)
+e60=>end: end function return
+op56=>operation: api_key = kwargs.get('api_key')
+op44=>operation: base_url = kwargs.get('base_url')
+cond68=>condition: if (provider == 'openai')
+cond73=>condition: if (not kwargs.get('base_url', ''))
+op77=>operation: base_url = os.getenv('OPENAI_ENDPOINT', 'https://api.openai.com/v1')
+cond85=>condition: if (not kwargs.get('api_key', ''))
+op89=>operation: api_key = os.getenv('OPENAI_API_KEY', '')
+io99=>inputoutput: output:  ChatOpenAI(model=kwargs.get('model_name', 'gpt-4o'), temperature=kwargs.get('temperature', 0.0), base_url=base_url, api_key=api_key)
+e97=>end: end function return
+op93=>operation: api_key = kwargs.get('api_key')
+op81=>operation: base_url = kwargs.get('base_url')
+cond105=>condition: if (provider == 'deepseek')
+cond110=>condition: if (not kwargs.get('base_url', ''))
+op114=>operation: base_url = os.getenv('DEEPSEEK_ENDPOINT', '')
+cond122=>condition: if (not kwargs.get('api_key', ''))
+op126=>operation: api_key = os.getenv('DEEPSEEK_API_KEY', '')
+io136=>inputoutput: output:  ChatOpenAI(model=kwargs.get('model_name', 'deepseek-chat'), temperature=kwargs.get('temperature', 0.0), base_url=base_url, api_key=api_key)
+e134=>end: end function return
+op130=>operation: api_key = kwargs.get('api_key')
+op118=>operation: base_url = kwargs.get('base_url')
+cond142=>condition: if (provider == 'gemini')
+cond147=>condition: if (not kwargs.get('api_key', ''))
+op151=>operation: api_key = os.getenv('GOOGLE_API_KEY', '')
+io161=>inputoutput: output:  ChatGoogleGenerativeAI(model=kwargs.get('model_name', 'gemini-2.0-flash-exp'), temperature=kwargs.get('temperature', 0.0), google_api_key=api_key)
+e159=>end: end function return
+op155=>operation: api_key = kwargs.get('api_key')
+cond167=>condition: if (provider == 'ollama')
+io174=>inputoutput: output:  ChatOllama(model=kwargs.get('model_name', 'qwen2.5:7b'), temperature=kwargs.get('temperature', 0.0), num_ctx=128000, base_url=kwargs.get('base_url', 'http://localhost:11434'))
+e172=>end: end function return
+cond180=>condition: if (provider == 'azure_openai')
+cond185=>condition: if (not kwargs.get('base_url', ''))
+op189=>operation: base_url = os.getenv('AZURE_OPENAI_ENDPOINT', '')
+cond197=>condition: if (not kwargs.get('api_key', ''))
+op201=>operation: api_key = os.getenv('AZURE_OPENAI_API_KEY', '')
+io211=>inputoutput: output:  AzureChatOpenAI(model=kwargs.get('model_name', 'gpt-4o'), temperature=kwargs.get('temperature', 0.0), api_version='2024-05-01-preview', azure_endpoint=base_url, api_key=api_key)
+e209=>end: end function return
+op205=>operation: api_key = kwargs.get('api_key')
+op193=>operation: base_url = kwargs.get('base_url')
+op216=>operation: raise ValueError(f'Unsupported provider: {provider}')
+e224=>end: end get_llm_model
+op227=>operation: model_names = {'anthropic': ['claude-3-5-sonnet-20240620', 'claude-3-opus-20240229'], 'openai': ['gpt-4o', 'gpt-4', 'gpt-3.5-turbo'], 'deepseek': ['deepseek-chat'], 'gemini': ['gemini-2.0-flash-exp', 'gemini-2.0-flash-thinking-exp', 'gemini-1.5-flash-latest', 'gemini-1.5-flash-8b-latest', 'gemini-2.0-flash-thinking-exp-1219'], 'ollama': ['qwen2.5:7b', 'llama2:7b'], 'azure_openai': ['gpt-4o', 'gpt-4', 'gpt-3.5-turbo']}
+st230=>start: start update_model_dropdown
+io232=>inputoutput: input: llm_provider, api_key, base_url
+op235=>operation: '\n    Update the model name dropdown with predefined models for the selected provider.\n    '
+cond238=>operation: api_key = os.getenv(f'{llm_provider.upper()}_API_KEY', '') if  (not api_key)
+cond249=>operation: base_url = os.getenv(f'{llm_provider.upper()}_BASE_URL', '') if  (not base_url)
+cond260=>condition: if (llm_provider in model_names)
+io267=>inputoutput: output:  gr.Dropdown(choices=model_names[llm_provider], value=model_names[llm_provider][0], interactive=True)
+e265=>end: end function return
+io275=>inputoutput: output:  gr.Dropdown(choices=[], value='', interactive=True, allow_custom_value=True)
+e273=>end: end function return
+
+op2->op4
+op4->op6
+op6->op8
+op8->op10
+op10->op12
+op12->op14
+op14->op16
+op16->op18
+op18->op20
+op20->st23
+st23->io25
+io25->op28
+op28->cond31
+cond31(yes)->cond36
+cond36(yes)->op40
+op40->cond48
+cond48(yes)->op52
+op52->io62
+io62->e60
+cond48(no)->op56
+op56->io62
+cond36(no)->op44
+op44->cond48
+cond31(no)->cond68
+cond68(yes)->cond73
+cond73(yes)->op77
+op77->cond85
+cond85(yes)->op89
+op89->io99
+io99->e97
+cond85(no)->op93
+op93->io99
+cond73(no)->op81
+op81->cond85
+cond68(no)->cond105
+cond105(yes)->cond110
+cond110(yes)->op114
+op114->cond122
+cond122(yes)->op126
+op126->io136
+io136->e134
+cond122(no)->op130
+op130->io136
+cond110(no)->op118
+op118->cond122
+cond105(no)->cond142
+cond142(yes)->cond147
+cond147(yes)->op151
+op151->io161
+io161->e159
+cond147(no)->op155
+op155->io161
+cond142(no)->cond167
+cond167(yes)->io174
+io174->e172
+cond167(no)->cond180
+cond180(yes)->cond185
+cond185(yes)->op189
+op189->cond197
+cond197(yes)->op201
+op201->io211
+io211->e209
+cond197(no)->op205
+op205->io211
+cond185(no)->op193
+op193->cond197
+cond180(no)->op216
+op216->e224
+e224->op227
+op227->st230
+st230->io232
+io232->op235
+op235->cond238
+cond238->cond249
+cond249->cond260
+cond260(yes)->io267
+io267->e265
+cond260(no)->io275
+io275->e273
+</textarea></div>
+        <div><button id="run" type="button">Run</button> <button onclick="HelpText()">Format Help</button></div>
+        <div id="HelpTextBlock" style="display:none"><br/>Conditions can also be redirected like cond(yes, bottom) or cond(yes, right)
+... and the other symbols too... like sub1(right)<br/>
+You can also tweak the <b>diagram.drawSVG('diagram', {});</b> script in this file for more changes<br/>
+This is based on <a href="https://github.com/adrai/flowchart.js">flowchart.js on github</a> and <a href="http://flowchart.js.org">http://flowchart.js.org</a> more documentation can be found over there.
+</div><br/><div id="svgbase64"></div>
+        <div id="pngbase64"></div>
+
+        <div id="canvas"></div>
+    </body>
+</html>
