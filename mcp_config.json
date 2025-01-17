@@ -1,0 +1,10 @@
+{
+    "mcpServers": {
+        "manim": {
+            "command": "python",
+            "args": ["-m", "manim", "render"],
+            "env": {},
+            "cwd": "animations"
+        }
+    }
+}

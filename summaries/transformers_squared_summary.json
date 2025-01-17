@@ -1,0 +1,36 @@
+{
+  "core_concepts": {
+    "singular_value_fine_tuning": {
+      "description": "A novel parameter-efficient fine-tuning method that adapts LLMs by adjusting singular values of weight matrices",
+      "key_benefits": [
+        "Negligible parameters compared to other methods",
+        "High compositionality for adaptation",
+        "Principled regularization to prevent overfitting"
+      ]
+    },
+    "two_pass_mechanism": {
+      "first_pass": "Dispatch system identifies task properties",
+      "second_pass": "Task-specific expert vectors are dynamically mixed for targeted behavior",
+      "adaptation_strategies": [
+        "Prompt engineering - Uses prompts to categorize input and select experts",
+        "Classification expert - Uses specialized system for task identification",
+        "Few-shot adaptation - Leverages additional task information"
+      ]
+    }
+  },
+  "key_innovations": {
+    "efficiency": "Orders of magnitude fewer parameters than LoRA while maintaining performance",
+    "compositionality": "Expert vectors can be combined algebraically for adaptation",
+    "regularization": "Modifying only singular value magnitudes provides natural regularization"
+  },
+  "visualization_needs": {
+    "matrix_operations": {
+      "svd_decomposition": "Show how matrices are decomposed into U, Σ, V components",
+      "expert_mixing": "Demonstrate how expert vectors are combined"
+    },
+    "adaptation_flow": {
+      "two_pass": "Visualize the two-pass inference process",
+      "dispatch": "Show how tasks are routed to experts"
+    }
+  }
+}
