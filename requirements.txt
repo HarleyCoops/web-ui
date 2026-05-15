@@ -1,6 +1,6 @@
-browser-use==0.1.19
+browser-use==0.1.45
 langchain-google-genai==2.0.8
 pyperclip==1.9.0
-gradio==5.9.1
+gradio==6.7.0
 langchain-ollama==0.2.2
-langchain-openai==0.2.14
+langchain-openai==1.1.14
